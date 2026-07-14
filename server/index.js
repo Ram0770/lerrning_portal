@@ -21,9 +21,26 @@ app.get("/api/health", (_request, response) => {
   });
 });
 
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 app.use("/api/auth", authRoutes);
 app.use("/api/bookmarks", bookmarkRoutes);
 app.use("/api/progress", progressRoutes);
+
+// Serve static assets from the client build folder in production
+if (process.env.NODE_ENV === "production") {
+  app.use(express.static(path.join(__dirname, "../dist")));
+  app.get("*", (req, res, next) => {
+    if (req.path.startsWith("/api")) {
+      return next();
+    }
+    res.sendFile(path.resolve(__dirname, "../dist", "index.html"));
+  });
+}
 
 async function start() {
   if (process.env.MONGO_URI) {
